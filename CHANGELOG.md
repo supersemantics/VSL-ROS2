@@ -2,6 +2,15 @@
 
 What changed in each release, and why. Newest first.
 
+## 0.2.1 (unreleased): works with vsl-core 0.5
+
+**Before:** vsl-ros2 required vsl-core `>=0.4,<0.5`, so it could not be installed next to
+vsl-core 0.5.0.
+
+**After:** it requires `>=0.4,<0.6`. vsl-core 0.5.0 adds governance specs (`vsl_core.spec`) and
+changes nothing this package uses; the test suite passes against both 0.4 and 0.5. No code
+changes.
+
 ## 0.2.0 (2026-11-27, tag `v0.2.0`): vsl-core 0.4, no F2 claims
 
 **Before:** vsl-ros2 required vsl-core 0.3. Every condition's Invariant, and `vsl_guard`'s
