@@ -67,7 +67,7 @@ def test_gate_error_fails_closed(runner):
 
 
 @pytest.mark.parametrize("value", ["false", "", 0, 1, None, [], {}, [True]])
-def test_non_boolean_invariant_is_evaluation_error_and_stops_chain(runner, value):
+def test_non_boolean_invariant_is_evaluation_error_and_trips_the_latch(runner, value):
     async def rule(_):
         return value
 
@@ -82,7 +82,49 @@ def test_non_boolean_invariant_is_evaluation_error_and_stops_chain(runner, value
         runner.check([gate, action_gate], None, latch=latch)
     assert isinstance(info.value.error, TypeError)
     assert info.value.__cause__ is info.value.error
-    assert info.value.denial is None and not latch.tripped and calls == []
+    assert info.value.denial is None and calls == []
+    assert latch.terminal_state_name == E_STOP.name and latch.tripped_by.invariant_name == "strict"
+    with pytest.raises(VSLGateBlocked) as held:
+        runner.check(action_gate, None, latch=latch)     # a good message afterwards does not free the robot
+    assert held.value.latched and calls == []
+
+
+def test_non_boolean_invariant_without_a_terminal_state_does_not_trip_the_latch(runner):
+    async def rule(_):
+        return None
+
+    latch = TerminalLatch()
+    with pytest.raises(VSLGateBlocked):
+        runner.check(ROS2Adapter().compile_invariant(Invariant(name="soft", description="d", rule=rule)), None, latch=latch)
+    assert not latch.tripped
+
+
+def test_the_hold_after_an_invalid_result_survives_a_restart(runner, tmp_path):
+    async def rule(_):
+        return None
+
+    gate = ROS2Adapter().compile_invariant(Invariant(name="strict", description="d", rule=rule, on_violation=E_STOP))
+    with pytest.raises(VSLGateBlocked):
+        runner.check(gate, None, latch=TerminalLatch(state_path=tmp_path / "latch.json"))
+    assert TerminalLatch(state_path=tmp_path / "latch.json").terminal_state_name == E_STOP.name
+
+
+@pytest.mark.parametrize("allowed", [True, False])
+def test_numpy_booleans_are_real_answers(runner, allowed):
+    np = pytest.importorskip("numpy")
+
+    async def rule(_):
+        return np.all(np.array([1.0, 2.0]) > (0.5 if allowed else 1.5))
+
+    gate = ROS2Adapter().compile_invariant(Invariant(name="clear", description="d", rule=rule, on_violation=E_STOP))
+    latch = TerminalLatch()
+    if allowed:
+        runner.check(gate, None, latch=latch)
+    else:
+        with pytest.raises(VSLGateBlocked) as info:
+            runner.check(gate, None, latch=latch)
+        assert isinstance(info.value.denial, InvariantViolation)
+    assert latch.tripped is not allowed
 
 
 @pytest.mark.parametrize("value", [None, True, 5, "safe", []])

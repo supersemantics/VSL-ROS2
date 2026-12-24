@@ -11,40 +11,6 @@ permissions:
   contents: read
 
 jobs:
-  candidate-core:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: supersemantics/VSL-Core
-          ref: 92b9b47bc21934149d9996ae57a86f780afbc968
-          path: candidate-core
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install adapter development dependencies and candidate core
-        run: |
-          python -m pip install -e '.[dev]'
-          python -m pip install --no-deps --force-reinstall ./candidate-core
-      - name: Verify installed core and checkout
-        run: |
-          test "$(git -C candidate-core rev-parse HEAD)" = 92b9b47bc21934149d9996ae57a86f780afbc968
-          python - <<'PY'
-          import importlib.metadata
-          from pathlib import Path
-          import vsl_core
-          installed = Path(vsl_core.__file__).parent
-          source = Path("candidate-core/src/vsl_core")
-          print("vsl_core path:", installed)
-          print("distribution version:", importlib.metadata.version("super-semantics-vsl"))
-          assert importlib.metadata.version("super-semantics-vsl") == "0.5.1"
-          for file in source.rglob("*.py"):
-              assert file.read_bytes() == (installed / file.relative_to(source)).read_bytes(), file
-          PY
-      - name: Run conformance and mocked ROS 2 tests
-        run: python -m pytest -q --ignore=tests/test_ros2_live.py --ignore=tests/test_nav2_guard_live.py
-
   pip:
     runs-on: ubuntu-latest
     strategy:

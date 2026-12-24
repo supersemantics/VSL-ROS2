@@ -2,6 +2,22 @@
 
 What changed in each release, and why. Newest first.
 
+## 0.3.0 (not yet released): works with vsl-core 0.6
+
+**Before:** vsl-ros2 required vsl-core `>=0.4,<0.6`, so it could not be installed next to vsl-core 0.6.
+A rule that returned the text `"false"` or the number `1` let the action through.
+
+**After:** it requires `>=0.6,<0.7`.
+
+- An Invariant's rule must return `True` or `False`. NumPy's booleans count. Anything else blocks the
+  action as an evaluation error.
+- If that Invariant has an `on_violation` TerminalState, an invalid result also trips the shared
+  `TerminalLatch`, so the robot stays held until a person releases it.
+- A PreNode's monitor must return a `GammaEstimate`, or the action is blocked.
+- Zero speed counts as headroom without a limit. It passes the speed gate, and the ledger records it.
+
+**Upgrading:** check that your own rules return `True` or `False`, not a number, text or `None`.
+
 ## 0.2.2 (2026-12-23, tag `v0.2.2`): Apache License 2.0
 
 **Before:** the MIT License.

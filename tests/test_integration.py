@@ -12,7 +12,7 @@ from conftest import (
 )
 from vsl_core.constructs import Invariant, PreNode
 from vsl_core.exceptions import InvariantViolation
-from vsl_core.ledger import Enforcement, JsonlLedgerStore, LEDGER_SCHEMA_VERSION, VerbaLedger
+from vsl_core.ledger import Enforcement, JsonlLedgerStore, VerbaLedger
 from vsl_core.metrics import GammaEstimate
 
 from vsl_ros2 import (
@@ -48,7 +48,6 @@ def test_zero_speed_headroom_core_compatibility():
     assert len(pub.published) == 1 and pub.published[0].linear_x == 0.0
 
 
-@pytest.mark.skipif(LEDGER_SCHEMA_VERSION != "1.1", reason="requires core's unbounded-headroom ledger format")
 def test_zero_speed_decision_records_unbounded_headroom(tmp_path):
     path = tmp_path / "decisions.jsonl"
     ledger = VerbaLedger(JsonlLedgerStore(path))

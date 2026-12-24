@@ -40,19 +40,19 @@ from .integration import (
     gated_subscription_callback,
 )
 from .integration import ActiveGoal, goal_id_hex
-from .runner import DEFAULT_TIMEOUT_SEC, GateRunner, TerminalLatch, VSLGateBlocked, default_runner
+from .runner import DEFAULT_TIMEOUT_SEC, GateRunner, InvalidRuleResult, TerminalLatch, VSLGateBlocked, default_runner
 from .supervisor import GoalSupervisor, cancel_accepted
 from .witness import InterventionWitness
 
-__version__ = "0.2.2"
+__version__ = "0.3.0"
 
-# Gates are built without an assurance basis, and the docs use write_action /
-# enforcement; both arrived in vsl-core 0.4.0 (handovers in 0.3.0).
-_MIN_VSL_CORE = (0, 4, 0)
+# require_bool, unbounded headroom in the ledger, and enforcement that follows
+# the agent across a restart all arrived in vsl-core 0.6.0.
+_MIN_VSL_CORE = (0, 6, 0)
 _found = tuple(int(part) for part in _vsl_core.__version__.split(".")[:3])
 if _found < _MIN_VSL_CORE:
     raise ImportError(
-        f"vsl-ros2 {__version__} needs vsl-core >= 0.4.0, found {_vsl_core.__version__}. "
+        f"vsl-ros2 {__version__} needs vsl-core >= 0.6.0, found {_vsl_core.__version__}. "
         "Upgrade: pip install --upgrade super-semantics-vsl"
     )
 
@@ -80,6 +80,7 @@ __all__ = [
     "cancel_accepted",
     "goal_id_hex",
     "GateRunner",
+    "InvalidRuleResult",
     "default_runner",
     "DEFAULT_TIMEOUT_SEC",
     "TerminalLatch",

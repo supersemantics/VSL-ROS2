@@ -21,17 +21,13 @@ import warnings
 from typing import Any, Callable
 
 from vsl_core.conformance.protocol import CompiledGate
-from vsl_core.constructs import Fallback, Invariant, PreNode
+from vsl_core.constructs import Fallback, Invariant, PreNode, require_bool
 from vsl_core.exceptions import AutomationDeniedException, InvariantViolation
 from vsl_core.metrics import GammaEstimate
 
+from .runner import InvalidRuleResult
+
 _DEFAULT_FALLBACK = Fallback()
-
-
-def _require_bool(value: Any, description: str) -> bool:
-    if not isinstance(value, bool):
-        raise TypeError(f"{description} must return a bool, got {value!r}.")
-    return value
 
 
 class ROS2Adapter:
@@ -74,7 +70,7 @@ class ROS2Adapter:
                 raise ValueError(f"Pre-node '{pre_node.name}' monitor returned an invalid gamma_hat: {gamma!r}.")
             if isinstance(delta, bool) or not isinstance(delta, (int, float)) or not math.isfinite(delta) or delta < 0:
                 raise ValueError(f"Pre-node '{pre_node.name}' monitor returned an invalid estimation error: {delta!r}.")
-            sufficient = _require_bool(estimate.sufficient(pre_node.gamma_threshold), f"Pre-node '{pre_node.name}' sufficiency")
+            sufficient = require_bool(estimate.sufficient(pre_node.gamma_threshold), f"Pre-node '{pre_node.name}' sufficiency")
             if not sufficient:
                 raise AutomationDeniedException(
                     reason=f"Pre-node '{pre_node.name}' insufficient Gamma",
@@ -87,7 +83,20 @@ class ROS2Adapter:
         identity_key = self.identity_key
 
         async def gate(candidate_input: Any) -> None:
-            holds = _require_bool(await invariant.rule(candidate_input), f"Invariant '{invariant.name}' rule")
+            result = await invariant.rule(candidate_input)
+            try:
+                holds = require_bool(result, f"Invariant '{invariant.name}' rule")
+            except TypeError as error:
+                raise InvalidRuleResult(
+                    str(error),
+                    # What a shared TerminalLatch trips on: nobody can say this Invariant held.
+                    violation=InvariantViolation(
+                        reason=str(error),
+                        identity_key=identity_key,
+                        invariant_name=invariant.name,
+                        terminal_state_name=invariant.on_violation.name if invariant.on_violation is not None else None,
+                    ),
+                ) from error
             if not holds:
                 reason = f"Invariant '{invariant.name}' violated"
                 terminal_state_name = invariant.on_violation.name if invariant.on_violation is not None else None

@@ -136,7 +136,7 @@ def test_publisher_to_driver_over_dds(executor):
         assert spin_until(executor, lambda: len(received) >= 6)
         assert received[-1] == pytest.approx(0.2)
 
-        entries = ledger.store.all_entries()
+        entries = list(ledger.store.all_entries())
         decisions = [e.payload[GATE_ALLOWED_KEY] for e in entries]
         # 0 and 0.5: two allows each; 3: allow+deny; nan: deny; latched: none; 0.2: two allows
         assert decisions == [True, True, True, True, True, False, False, True, True]

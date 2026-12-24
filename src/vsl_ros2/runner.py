@@ -44,6 +44,19 @@ DEFAULT_TIMEOUT_SEC = 1.0
 Gates = Union[CompiledGate, Sequence[CompiledGate]]
 
 
+class InvalidRuleResult(TypeError):
+    """An Invariant's rule returned something other than True or False.
+
+    It is a gate error, not a denial: the rule did not decide. But an Invariant
+    that names an ``on_violation`` TerminalState cannot be shown to hold, so a
+    shared ``TerminalLatch`` trips on ``violation`` as it would on a denial.
+    """
+
+    def __init__(self, message: str, *, violation: InvariantViolation) -> None:
+        super().__init__(message)
+        self.violation = violation
+
+
 class VSLGateBlocked(Exception):
     """A guarded ROS 2 action did not happen because a VSL gate did not allow it.
 
@@ -88,7 +101,8 @@ class TerminalLatch:
     transitions are permitted", left only through a Human-Authorised Transition.
     Share one latch between the wrappers that guard a capability: once an
     ``InvariantViolation`` whose Invariant names an ``on_violation`` TerminalState
-    blocks any of them, the latch trips and every wrapper sharing it blocks every
+    blocks any of them (or that Invariant's rule returns neither True nor False),
+    the latch trips and every wrapper sharing it blocks every
     action, without running its gates, until ``release()`` is called with a
     ``HumanAuthorisedTransition``.
 
@@ -319,6 +333,8 @@ class GateRunner:
                     error=timed_out,
                 ) from timed_out
             except Exception as error:  # noqa: BLE001 -- any other failure blocks, fail-closed
+                if latch is not None and isinstance(error, InvalidRuleResult) and error.violation.terminal_state_name:
+                    latch.trip(error.violation)
                 raise VSLGateBlocked(
                     f"gate failed ({type(error).__name__}: {error}); blocked fail-closed",
                     target=target,
