@@ -2,7 +2,7 @@
 
 What changed in each release, and why. Newest first.
 
-## 0.3.0 (not yet released): works with vsl-core 0.6
+## 0.3.0 (2026-12-24, tag `v0.3.0`): works with vsl-core 0.6
 
 **Before:** vsl-ros2 required vsl-core `>=0.4,<0.6`, so it could not be installed next to vsl-core 0.6.
 A rule that returned the text `"false"` or the number `1` let the action through.
